@@ -1,0 +1,46 @@
+name: Verify session profile precedence
+on:
+  push:
+    branches: [verify/session-profile-159088]
+    paths: [.github/workflows/verify-session-profile-159088.yml]
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 08891a29f33530a3b9862cf4dec7677a1dc21400
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install locked profile test dependencies
+        run: |
+          python -m pip install --disable-pip-version-check uv==0.13.7
+          uv sync --frozen --group dev --group test
+      - name: Run existing profile and delegation regression suites
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            export HERMES_PYTHON="$(pwd -W)/.venv/Scripts/python.exe"
+          else
+            export HERMES_PYTHON="$PWD/.venv/bin/python"
+          fi
+          bash scripts/run_tests.sh -j 2 tests/hermes_cli/test_apply_profile_override.py tests/tools/test_child_env_supervisor_identity.py tests/tools/test_delegation_profile_route.py tests/tui_gateway/test_session_id_injection.py tests/hermes_cli/test_default_interface_resolution.py tests/hermes_cli/test_parser_help_home.py tests/hermes_cli/test_top_level_value_flags_parity.py
+      - name: Check code quality and types
+        if: always() && runner.os == 'Linux'
+        run: |
+          export PATH="$PWD/.venv/bin:$PATH"
+          python scripts/check --base 038a7bcfa4ff991ec9ece1a1e0506755de9b52fb
+          ruff check hermes_cli/main_profile_recovery.py
+          ty check hermes_cli/main_profile_recovery.py
