@@ -12,14 +12,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 08891a29f33530a3b9862cf4dec7677a1dc21400
+          ref: 4aff7904a42d7623f1655aadd4e91e8c5328e4ae
           fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-python@v5
